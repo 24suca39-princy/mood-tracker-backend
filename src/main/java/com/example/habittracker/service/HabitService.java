@@ -2,7 +2,9 @@ package com.example.habittracker.service;
 
 import com.example.habittracker.entity.HabitEntry;
 import com.example.habittracker.repository.HabitRepository;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -39,5 +41,27 @@ public class HabitService {
     public void deleteHabit(Long id) {
         HabitEntry existing = getHabitById(id);
         habitRepository.delete(existing);
+    }
+
+    public Map<String, Long> getAllStats() {
+        Map<String, Long> stats = new LinkedHashMap<>();
+        for (Object[] row : habitRepository.countHabitsGroupedByMood()) {
+            String mood = row[0] == null ? "UNKNOWN" : row[0].toString();
+            Long count = ((Number) row[1]).longValue();
+            stats.put(mood, count);
+        }
+        return stats;
+    }
+
+    public Map<String, Long> getStatsByMood(String mood) {
+        String normalizedMood = mood == null ? "" : mood.trim();
+        if (normalizedMood.isEmpty()) {
+            return getAllStats();
+        }
+
+        long count = habitRepository.countByMoodIgnoreCase(normalizedMood);
+        Map<String, Long> filteredStats = new LinkedHashMap<>();
+        filteredStats.put(normalizedMood.toUpperCase(), count);
+        return filteredStats;
     }
 }
